@@ -21,11 +21,14 @@ import { join } from 'node:path';
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const entryPath = new URL('./entry.txt', import.meta.url);
 const entry = readFileSync(entryPath, 'utf8');
-if (entry.length < 1 || entry.length > 200) {
-  throw new Error(`entry is ${entry.length} characters, outside the 1-200 gate`);
+// Count Unicode code points, not UTF-16 units, so an astral character
+// in a future edit cannot slip past the 200-character gate.
+const charCount = [...entry].length;
+if (charCount < 1 || charCount > 200) {
+  throw new Error(`entry is ${charCount} characters, outside the 1-200 gate`);
 }
-if (entry.endsWith('\n') || entry.split('\n').length !== 1) {
-  throw new Error('entry must be exactly one line with no trailing newline');
+if (/[\r\n]/.test(entry)) {
+  throw new Error('entry must be exactly one line with no line breaks');
 }
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'entry.txt'), entry);
